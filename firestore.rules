@@ -67,6 +67,13 @@ service cloud.firestore {
              );
     }
 
+    function isWorkspaceRole(workspaceId, allowedRoles) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.status == 'ACTIVE' &&
+             get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role in allowedRoles;
+    }
+
     function isWorkspaceOwner(workspaceId) {
       return isSignedIn() &&
              exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
@@ -335,8 +342,18 @@ service cloud.firestore {
                        ]) &&
                        isValidTimestamp(incoming().createdAt) &&
                        isValidTimestamp(incoming().updatedAt) &&
-                       isValidWorkspace(incoming());
+                       isValidWorkspace(incoming()) &&
+                       incoming().planTier == 'FREE' &&
+                       incoming().maxMembers == 1 &&
+                       incoming().socialAccountLimit == 3 &&
+                       incoming().scheduledPostQuota == 30 &&
+                       incoming().aiQuotaLimit == 20 &&
+                       incoming().aiQuotaUsed == 0 &&
+                       incoming().paygEnabled == false &&
+                       incoming().paygCapIdr == 0 &&
+                       incoming().paygSpentIdr == 0;
 
+      // Entitlements and all quota counters are server-owned. Admin SDK writes bypass rules.
       allow update: if isSignedIn() &&
                        isValidId(workspaceId) &&
                        isValidWorkspace(incoming()) &&
@@ -345,20 +362,9 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        (
                          isAdmin() ||
-                         // Action 1: Owner workspace settings, member roster, plan, or PAYG authorization
                          (
                            request.auth.uid == existing().ownerId &&
-                           incoming().diff(existing()).affectedKeys().hasOnly([
-                             'name', 'agencyMode', 'planTier', 'proTrialActive', 'billingCurrency',
-                             'maxMembers', 'socialAccountLimit', 'scheduledPostQuota',
-                             'aiQuotaLimit', 'aiQuotaUsed', 'paygEnabled', 'paygCapIdr',
-                             'paygSpentIdr', 'memberUids', 'updatedAt'
-                           ])
-                         ) ||
-                         // Action 2: Workspace member AI quota tracking update
-                         (
-                           request.auth.uid in existing().memberUids &&
-                           incoming().diff(existing()).affectedKeys().hasOnly(['aiQuotaUsed', 'paygSpentIdr', 'updatedAt'])
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'agencyMode', 'updatedAt'])
                          )
                        );
 
@@ -368,22 +374,8 @@ service cloud.firestore {
       match /members/{memberId} {
         allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(memberId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
         allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
-        allow create: if isValidId(workspaceId) && isValidId(memberId) &&
-                         (isAdmin() || isWorkspaceOwner(workspaceId)) &&
-                         incoming().workspaceId == workspaceId &&
-                         request.auth.uid in incoming().memberUids &&
-                         incoming().keys().hasAll(['workspaceId', 'userId', 'email', 'displayName', 'role', 'status', 'invitedBy', 'memberUids', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['workspaceId', 'userId', 'email', 'displayName', 'role', 'status', 'invitedBy', 'memberUids', 'createdAt', 'updatedAt']) &&
-                         isValidTimestamp(incoming().createdAt) &&
-                         isValidTimestamp(incoming().updatedAt) &&
-                         isValidWorkspaceMember(incoming());
-        allow update: if isValidId(workspaceId) && isValidId(memberId) &&
-                         isValidWorkspaceMember(incoming()) &&
-                         isValidTimestamp(incoming().updatedAt) &&
-                         incoming().workspaceId == existing().workspaceId &&
-                         incoming().createdAt == existing().createdAt &&
-                         (isAdmin() || (isWorkspaceOwner(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'displayName', 'memberUids', 'updatedAt'])));
-        allow delete: if isValidId(workspaceId) && isValidId(memberId) && (isAdmin() || isWorkspaceOwner(workspaceId));
+        // Membership lifecycle is performed only by trusted server functions.
+        allow create, update, delete: if isAdmin();
       }
 
       // --- SUBCOLLECTION: BRANDS ---
@@ -594,17 +586,8 @@ service cloud.firestore {
       match /ai_logs/{logId} {
         allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(logId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
         allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
-        allow create: if isValidId(workspaceId) && isValidId(logId) &&
-                         (isAdmin() || isWorkspaceMember(workspaceId)) &&
-                         incoming().workspaceId == workspaceId &&
-                         incoming().userId == request.auth.uid &&
-                         request.auth.uid in incoming().memberUids &&
-                         incoming().keys().hasAll(['workspaceId', 'userId', 'memberUids', 'provider', 'model', 'requestType', 'promptSummary', 'estimatedTokens', 'estimatedCostIdr', 'outcome', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['workspaceId', 'userId', 'memberUids', 'provider', 'model', 'requestType', 'promptSummary', 'estimatedTokens', 'estimatedCostIdr', 'outcome', 'createdAt', 'updatedAt']) &&
-                         isValidTimestamp(incoming().createdAt) &&
-                         isValidTimestamp(incoming().updatedAt) &&
-                         isValidAiUsageLog(incoming());
-        allow update: if false;
+        // AI usage, provider metering, and billing records are server-owned.
+        allow create, update: if false;
         allow delete: if isAdmin();
       }
 
