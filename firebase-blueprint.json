@@ -1,0 +1,357 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Publify user profile, localization, theme, and notification preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "description": "Verified email address" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "photoUrl": { "type": "string", "description": "Avatar photo URL" },
+        "accountRole": { "type": "string", "enum": ["USER", "SUPER_ADMIN"], "description": "Platform-level account role" },
+        "languageCode": { "type": "string", "description": "UI language code (en, id, es, pt, fr, de, ja, ko, zh)" },
+        "themeId": { "type": "string", "description": "Selected theme preset ID (1 of 10)" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"], "description": "Color mode" },
+        "activeWorkspaceId": { "type": "string", "description": "Currently selected workspace ID" },
+        "notifyApprovals": { "type": "boolean", "description": "Receive approval notifications" },
+        "notifyPublishing": { "type": "boolean", "description": "Receive publishing outcome notifications" },
+        "notifyAiThreshold": { "type": "boolean", "description": "Receive AI spending alerts" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "email", "displayName", "accountRole", "languageCode", "themeId", "themeMode", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Tenant-isolated Publify workspace or agency client workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Workspace owner UID" },
+        "name": { "type": "string", "description": "Workspace display name" },
+        "agencyMode": { "type": "boolean", "description": "Whether workspace operates in agency client mode" },
+        "planTier": { "type": "string", "enum": ["FREE", "PRO", "BUSINESS", "ENTERPRISE"], "description": "Subscription plan" },
+        "proTrialActive": { "type": "boolean", "description": "7-day Pro free trial state" },
+        "billingCurrency": { "type": "string", "enum": ["IDR", "USD"], "description": "Display/checkout currency" },
+        "maxMembers": { "type": "integer", "description": "Max allowed members (Free=1, Pro=7, Business=25)" },
+        "socialAccountLimit": { "type": "integer", "description": "Max connected social accounts" },
+        "scheduledPostQuota": { "type": "integer", "description": "Monthly scheduled post limit" },
+        "aiQuotaLimit": { "type": "integer", "description": "Monthly free AI request limit" },
+        "aiQuotaUsed": { "type": "integer", "description": "AI requests used in current period" },
+        "paygEnabled": { "type": "boolean", "description": "Explicitly authorized PAYG AI spending" },
+        "paygCapIdr": { "type": "integer", "description": "Monthly PAYG spending cap in IDR" },
+        "paygSpentIdr": { "type": "integer", "description": "Accumulated PAYG spend in IDR" },
+        "memberUids": { "type": "array", "description": "Bounded list (<=25) of authorized member UIDs" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "agencyMode", "planTier", "maxMembers", "socialAccountLimit", "scheduledPostQuota", "aiQuotaLimit", "aiQuotaUsed", "paygEnabled", "paygCapIdr", "paygSpentIdr", "memberUids", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Workspace team member or pending invitation with RBAC role.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN", "MANAGER", "EDITOR", "PUBLISHER", "ANALYST", "CLIENT"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED"] },
+        "invitedBy": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "userId", "email", "displayName", "role", "status", "invitedBy", "memberUids", "createdAt", "updatedAt"]
+    },
+    "Brand": {
+      "title": "Brand",
+      "description": "Brand profile inside a workspace.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "defaultHashtags": { "type": "string" },
+        "accentColorHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "memberUids", "name", "createdAt", "updatedAt"]
+    },
+    "SocialAccount": {
+      "title": "SocialAccount",
+      "description": "Connected social platform account metadata and capability mode (no plaintext secrets).",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "brandId": { "type": "string" },
+        "platform": { "type": "string" },
+        "handle": { "type": "string" },
+        "displayName": { "type": "string" },
+        "connectionMode": { "type": "string", "enum": ["DIRECT_API", "ASSISTED", "READ_ONLY"] },
+        "status": { "type": "string", "enum": ["CONNECTED", "EXPIRING", "REVOKED", "PENDING_APPROVAL"] },
+        "grantedScopes": { "type": "string" },
+        "followersCount": { "type": "integer" },
+        "engagementRate": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "memberUids", "brandId", "platform", "handle", "displayName", "connectionMode", "status", "followersCount", "engagementRate", "createdAt", "updatedAt"]
+    },
+    "ContentPost": {
+      "title": "ContentPost",
+      "description": "Cross-platform post draft, approval item, scheduled or published content.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "brandId": { "type": "string" },
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "hashtags": { "type": "string" },
+        "mediaSource": { "type": "string", "enum": ["NONE", "GALLERY", "GOOGLE_DRIVE"] },
+        "mediaSummary": { "type": "string" },
+        "destinations": { "type": "array" },
+        "contentType": { "type": "string", "enum": ["POST", "REEL", "SHORT", "STORY", "CAROUSEL", "TEXT"] },
+        "status": { "type": "string", "enum": ["DRAFT", "AWAITING_APPROVAL", "CHANGES_REQUESTED", "APPROVED", "SCHEDULED", "PUBLISHING", "PUBLISHED", "FAILED", "ARCHIVED"] },
+        "scheduledEpochMs": { "type": "integer" },
+        "approvalNote": { "type": "string" },
+        "approvedBy": { "type": "string" },
+        "campaignId": { "type": "string" },
+        "locationTag": { "type": "string" },
+        "retryCount": { "type": "integer" },
+        "lastError": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "authorId", "memberUids", "brandId", "title", "caption", "mediaSource", "destinations", "contentType", "status", "scheduledEpochMs", "retryCount", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Monday-inspired project container inside a workspace.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "brandId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "ON_HOLD", "COMPLETED"] },
+        "dueEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "memberUids", "brandId", "name", "status", "dueEpochMs", "createdAt", "updatedAt"]
+    },
+    "ProjectTask": {
+      "title": "ProjectTask",
+      "description": "Task and checklist item belonging to a project.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "assigneeName": { "type": "string" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "status": { "type": "string", "enum": ["TODO", "IN_PROGRESS", "REVIEW", "DONE"] },
+        "dueEpochMs": { "type": "integer" },
+        "checklistDone": { "type": "integer" },
+        "checklistTotal": { "type": "integer" },
+        "linkedPostId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "projectId", "ownerId", "memberUids", "title", "assigneeName", "priority", "status", "dueEpochMs", "checklistDone", "checklistTotal", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Cross-channel marketing campaign.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "brandId": { "type": "string" },
+        "name": { "type": "string" },
+        "objective": { "type": "string" },
+        "targetAudience": { "type": "string" },
+        "budgetIdr": { "type": "integer" },
+        "platforms": { "type": "array" },
+        "status": { "type": "string", "enum": ["PLANNING", "ACTIVE", "PAUSED", "COMPLETED"] },
+        "reach": { "type": "integer" },
+        "impressions": { "type": "integer" },
+        "engagements": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "memberUids", "brandId", "name", "objective", "budgetIdr", "platforms", "status", "reach", "impressions", "engagements", "createdAt", "updatedAt"]
+    },
+    "InboxItem": {
+      "title": "InboxItem",
+      "description": "Read-only Unified Inbox and Social Listening item.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "platform": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["COMMENT", "DM", "MENTION", "REVIEW", "LISTENING"] },
+        "authorHandle": { "type": "string" },
+        "content": { "type": "string" },
+        "sentiment": { "type": "string", "enum": ["POSITIVE", "NEUTRAL", "NEGATIVE"] },
+        "confidence": { "type": "number" },
+        "unread": { "type": "boolean" },
+        "keyword": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "memberUids", "platform", "sourceType", "authorHandle", "content", "sentiment", "confidence", "unread", "createdAt", "updatedAt"]
+    },
+    "AutomationWorkflow": {
+      "title": "AutomationWorkflow",
+      "description": "Trigger-condition-action automation workflow.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "name": { "type": "string" },
+        "triggerType": { "type": "string" },
+        "conditionSummary": { "type": "string" },
+        "actionType": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "executionCount": { "type": "integer" },
+        "lastStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "memberUids", "name", "triggerType", "conditionSummary", "actionType", "enabled", "executionCount", "lastStatus", "createdAt", "updatedAt"]
+    },
+    "AiUsageLog": {
+      "title": "AiUsageLog",
+      "description": "Audit log for AI requests, tokens, and PAYG cost transparency.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "provider": { "type": "string" },
+        "model": { "type": "string" },
+        "requestType": { "type": "string" },
+        "promptSummary": { "type": "string" },
+        "estimatedTokens": { "type": "integer" },
+        "estimatedCostIdr": { "type": "integer" },
+        "outcome": { "type": "string", "enum": ["SUCCESS", "ERROR", "BLOCKED_QUOTA"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "userId", "memberUids", "provider", "model", "requestType", "promptSummary", "estimatedTokens", "estimatedCostIdr", "outcome", "createdAt", "updatedAt"]
+    },
+    "WorkspaceNotification": {
+      "title": "WorkspaceNotification",
+      "description": "In-app notification entry for approvals, publishing, assignments, and alerts.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "userId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string" },
+        "unread": { "type": "boolean" },
+        "deepLinkTab": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "userId", "memberUids", "title", "body", "category", "unread", "deepLinkTab", "createdAt", "updatedAt"]
+    },
+    "ReportRecord": {
+      "title": "ReportRecord",
+      "description": "Generated marketing report metadata for PDF/CSV export and sharing.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "title": { "type": "string" },
+        "scope": { "type": "string" },
+        "dateRange": { "type": "string" },
+        "format": { "type": "string", "enum": ["PDF", "CSV", "EXCEL", "PPTX"] },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "ownerId", "memberUids", "title", "scope", "dateRange", "format", "summary", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and preferences scoped to authenticated userId."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Tenant-isolated workspaces accessible only to owners and listed members."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Team members and invitations within a workspace."
+    },
+    "/workspaces/{workspaceId}/brands/{brandId}": {
+      "schema": { "$ref": "#/entities/Brand" },
+      "description": "Brands managed inside a workspace."
+    },
+    "/workspaces/{workspaceId}/social_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/SocialAccount" },
+      "description": "Connected social media accounts within a workspace."
+    },
+    "/workspaces/{workspaceId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/ContentPost" },
+      "description": "Content drafts, approvals, scheduled, and published posts."
+    },
+    "/workspaces/{workspaceId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Workspace projects."
+    },
+    "/workspaces/{workspaceId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/ProjectTask" },
+      "description": "Project tasks and checklists."
+    },
+    "/workspaces/{workspaceId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Marketing campaigns."
+    },
+    "/workspaces/{workspaceId}/inbox_items/{itemId}": {
+      "schema": { "$ref": "#/entities/InboxItem" },
+      "description": "Read-only Unified Inbox and Social Listening items."
+    },
+    "/workspaces/{workspaceId}/automations/{automationId}": {
+      "schema": { "$ref": "#/entities/AutomationWorkflow" },
+      "description": "Workspace workflow automations."
+    },
+    "/workspaces/{workspaceId}/ai_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AiUsageLog" },
+      "description": "AI usage and cost tracking logs."
+    },
+    "/workspaces/{workspaceId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/WorkspaceNotification" },
+      "description": "Workspace notifications."
+    },
+    "/workspaces/{workspaceId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportRecord" },
+      "description": "Generated workspace and brand reports."
+    }
+  }
+}

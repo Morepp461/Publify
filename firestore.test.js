@@ -1,0 +1,385 @@
+const {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} = require("@firebase/rules-unit-testing");
+const { test, before, after, beforeEach } = require("node:test");
+const fs = require("node:fs");
+
+let testEnv;
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const ALICE_UID = "alice_123";
+const BOB_UID = "bob_456";
+const ADMIN_UID = "admin_999";
+const WORKSPACE_ID = "ws_alice_main";
+
+const [emulatorHost, emulatorPortStr] = (
+  process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085"
+).split(":");
+const emulatorPort = parseInt(emulatorPortStr, 10);
+
+before(async () => {
+  const rules = fs.readFileSync("./firestore.rules", "utf8");
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules,
+      host: emulatorHost,
+      port: emulatorPort,
+    },
+  });
+});
+
+after(async () => {
+  if (testEnv) {
+    await testEnv.cleanup();
+  }
+});
+
+beforeEach(async () => {
+  if (testEnv) {
+    await testEnv.clearFirestore();
+  }
+});
+
+function nowPast() {
+  return new Date(Date.now() - 2000);
+}
+
+async function seedAliceWorkspace() {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const ts = nowPast();
+  await assertSucceeds(
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).set({
+      ownerId: ALICE_UID,
+      name: "Alice Marketing",
+      agencyMode: false,
+      planTier: "PRO",
+      proTrialActive: true,
+      billingCurrency: "IDR",
+      maxMembers: 7,
+      socialAccountLimit: 10,
+      scheduledPostQuota: 200,
+      aiQuotaLimit: 150,
+      aiQuotaUsed: 0,
+      paygEnabled: false,
+      paygCapIdr: 0,
+      paygSpentIdr: 0,
+      memberUids: [ALICE_UID],
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  return aliceDb;
+}
+
+test("Unauthenticated users cannot read or write users or workspaces", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(unauthDb.collection("workspaces").get());
+  await assertFails(
+    unauthDb.collection("workspaces").doc(WORKSPACE_ID).set({
+      ownerId: ALICE_UID,
+      name: "Unauth",
+    })
+  );
+});
+
+test("User profile enforces ownership, anti-role-escalation, and immutable fields", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = nowPast();
+
+  // Reject self-assigned SUPER_ADMIN on create
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      uid: ALICE_UID,
+      email: "alice@example.com",
+      displayName: "Alice",
+      accountRole: "SUPER_ADMIN",
+      languageCode: "en",
+      themeId: "ocean_blue",
+      themeMode: "SYSTEM",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // Valid user create succeeds
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      uid: ALICE_UID,
+      email: "alice@example.com",
+      displayName: "Alice",
+      accountRole: "USER",
+      languageCode: "en",
+      themeId: "ocean_blue",
+      themeMode: "SYSTEM",
+      notifyApprovals: true,
+      notifyPublishing: true,
+      notifyAiThreshold: true,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // Cross-user PII read/write denied
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).update({
+      displayName: "Hacked",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Shadow update on accountRole denied
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      accountRole: "SUPER_ADMIN",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Valid partial theme/language update succeeds
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      languageCode: "id",
+      themeId: "emerald_mint",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+});
+
+test("Workspace tenant isolation & member capacity limit enforcement", async () => {
+  const aliceDb = await seedAliceWorkspace();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = nowPast();
+
+  // Filtered query succeeds for owner
+  await assertSucceeds(
+    aliceDb.collection("workspaces").where("memberUids", "array-contains", ALICE_UID).get()
+  );
+
+  // Unfiltered workspace list fails
+  await assertFails(aliceDb.collection("workspaces").get());
+
+  // Cross-tenant access denied for Bob
+  await assertFails(bobDb.collection("workspaces").doc(WORKSPACE_ID).get());
+  await assertFails(
+    bobDb.collection("workspaces").doc(WORKSPACE_ID).update({
+      name: "Hijacked Workspace",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Reject exceeding Pro 7-member cap (8 UIDs > maxMembers 7)
+  await assertFails(
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).update({
+      memberUids: [ALICE_UID, "u2", "u3", "u4", "u5", "u6", "u7", "u8"],
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Valid Pro 7-member roster update succeeds
+  await assertSucceeds(
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).update({
+      memberUids: [ALICE_UID, BOB_UID, "u3", "u4", "u5", "u6", "u7"],
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Ghost field rejected
+  await assertFails(
+    aliceDb.collection("workspaces").doc("ws_ghost").set({
+      ownerId: ALICE_UID,
+      name: "Ghost",
+      agencyMode: false,
+      planTier: "FREE",
+      maxMembers: 1,
+      socialAccountLimit: 3,
+      scheduledPostQuota: 30,
+      aiQuotaLimit: 20,
+      aiQuotaUsed: 0,
+      paygEnabled: false,
+      paygCapIdr: 0,
+      paygSpentIdr: 0,
+      memberUids: [ALICE_UID],
+      ghostField: true,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+});
+
+test("Posts, Inbox read-only constraints, and subcollection isolation", async () => {
+  const aliceDb = await seedAliceWorkspace();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = nowPast();
+
+  // Create post in Alice's workspace (no @DocumentId `id` key)
+  await assertSucceeds(
+    aliceDb
+      .collection("workspaces")
+      .doc(WORKSPACE_ID)
+      .collection("posts")
+      .doc("post_1")
+      .set({
+        workspaceId: WORKSPACE_ID,
+        ownerId: ALICE_UID,
+        authorId: ALICE_UID,
+        memberUids: [ALICE_UID],
+        brandId: "brand_1",
+        title: "Launch Teaser",
+        caption: "Meet Publify!",
+        hashtags: "#publify #saas",
+        mediaSource: "GALLERY",
+        mediaSummary: "banner.jpg",
+        destinations: ["Instagram", "LinkedIn"],
+        contentType: "POST",
+        status: "AWAITING_APPROVAL",
+        scheduledEpochMs: Date.now() + 86400000,
+        retryCount: 0,
+        createdAt: ts,
+        updatedAt: ts,
+      })
+  );
+
+  // Reject `@DocumentId` `id` field inside payload
+  await assertFails(
+    aliceDb
+      .collection("workspaces")
+      .doc(WORKSPACE_ID)
+      .collection("posts")
+      .doc("post_bad")
+      .set({
+        id: "post_bad",
+        workspaceId: WORKSPACE_ID,
+        ownerId: ALICE_UID,
+        authorId: ALICE_UID,
+        memberUids: [ALICE_UID],
+        brandId: "brand_1",
+        title: "Bad ID",
+        caption: "Test",
+        mediaSource: "NONE",
+        destinations: ["X"],
+        contentType: "TEXT",
+        status: "DRAFT",
+        scheduledEpochMs: 0,
+        retryCount: 0,
+        createdAt: ts,
+        updatedAt: ts,
+      })
+  );
+
+  // Filtered subcollection query succeeds; unfiltered denied
+  await assertSucceeds(
+    aliceDb
+      .collection("workspaces")
+      .doc(WORKSPACE_ID)
+      .collection("posts")
+      .where("memberUids", "array-contains", ALICE_UID)
+      .get()
+  );
+  await assertFails(
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).collection("posts").get()
+  );
+  await assertFails(
+    bobDb.collection("workspaces").doc(WORKSPACE_ID).collection("posts").doc("post_1").get()
+  );
+  await assertFails(
+    bobDb
+      .collection("workspaces")
+      .doc(WORKSPACE_ID)
+      .collection("posts")
+      .where("memberUids", "array-contains", ALICE_UID)
+      .get()
+  );
+  await assertFails(
+    bobDb.collection("workspaces").doc(WORKSPACE_ID).collection("posts").get()
+  );
+
+  // Inbox item read-only: cannot modify content on update, only unread/sentiment
+  await assertSucceeds(
+    aliceDb
+      .collection("workspaces")
+      .doc(WORKSPACE_ID)
+      .collection("inbox_items")
+      .doc("inbox_1")
+      .set({
+        workspaceId: WORKSPACE_ID,
+        ownerId: ALICE_UID,
+        memberUids: [ALICE_UID],
+        platform: "Instagram",
+        sourceType: "COMMENT",
+        authorHandle: "@creator",
+        content: "Love the new UI!",
+        sentiment: "POSITIVE",
+        confidence: 0.94,
+        unread: true,
+        createdAt: ts,
+        updatedAt: ts,
+      })
+  );
+
+  await assertSucceeds(
+    aliceDb
+      .collection("workspaces")
+      .doc(WORKSPACE_ID)
+      .collection("inbox_items")
+      .doc("inbox_1")
+      .update({
+        unread: false,
+        updatedAt: new Date(Date.now() - 500),
+      })
+  );
+
+  await assertFails(
+    aliceDb
+      .collection("workspaces")
+      .doc(WORKSPACE_ID)
+      .collection("inbox_items")
+      .doc("inbox_1")
+      .update({
+        content: "Edited message",
+        updatedAt: new Date(Date.now() - 500),
+      })
+  );
+});
+
+test("Future timestamp tampering is rejected", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const futureTs = new Date(Date.now() + 60000);
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      uid: ALICE_UID,
+      email: "alice@example.com",
+      displayName: "Alice",
+      accountRole: "USER",
+      languageCode: "en",
+      themeId: "ocean_blue",
+      themeMode: "SYSTEM",
+      createdAt: futureTs,
+      updatedAt: futureTs,
+    })
+  );
+});
+
+test("Verified email admin can read workspaces for Super Admin operations", async () => {
+  await seedAliceWorkspace();
+  const adminDb = testEnv
+    .authenticatedContext(ADMIN_UID, {
+      email: "muhammadovella040601@gmail.com",
+      email_verified: true,
+    })
+    .firestore();
+  await assertSucceeds(adminDb.collection("workspaces").get());
+
+  // Spoofed unverified email must be denied
+  const spoofDb = testEnv
+    .authenticatedContext("spoof_1", {
+      email: "muhammadovella040601@gmail.com",
+      email_verified: false,
+    })
+    .firestore();
+  await assertFails(spoofDb.collection("workspaces").get());
+});

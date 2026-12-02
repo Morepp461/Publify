@@ -1,0 +1,6 @@
+{
+  "name": "Publify",
+  "description": "All-in-one social media & marketing management SaaS platform for publishing, analytics, team collaboration, campaigns, and AI assistance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
