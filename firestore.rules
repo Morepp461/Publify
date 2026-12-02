@@ -503,7 +503,7 @@ service cloud.firestore {
         allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(taskId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
         allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
         allow create: if isValidId(workspaceId) && isValidId(taskId) &&
-                         (isAdmin() || isWorkspaceMember(workspaceId)) &&
+                         (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'EDITOR'])) &&
                          incoming().workspaceId == workspaceId &&
                          incoming().ownerId == request.auth.uid &&
                          request.auth.uid in incoming().memberUids &&
@@ -518,8 +518,8 @@ service cloud.firestore {
                          incoming().workspaceId == existing().workspaceId &&
                          incoming().ownerId == existing().ownerId &&
                          incoming().createdAt == existing().createdAt &&
-                         (isAdmin() || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'assigneeName', 'priority', 'status', 'dueEpochMs', 'checklistDone', 'checklistTotal', 'linkedPostId', 'updatedAt'])));
-        allow delete: if isValidId(workspaceId) && isValidId(taskId) && (isAdmin() || isWorkspaceMember(workspaceId));
+                         (isAdmin() || (isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'EDITOR']) && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'assigneeName', 'priority', 'status', 'dueEpochMs', 'checklistDone', 'checklistTotal', 'linkedPostId', 'updatedAt'])));
+        allow delete: if isValidId(workspaceId) && isValidId(taskId) && (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']));
       }
 
       // --- SUBCOLLECTION: CAMPAIGNS ---
@@ -527,7 +527,7 @@ service cloud.firestore {
         allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(campaignId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
         allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
         allow create: if isValidId(workspaceId) && isValidId(campaignId) &&
-                         (isAdmin() || isWorkspaceMember(workspaceId)) &&
+                         (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'EDITOR'])) &&
                          incoming().workspaceId == workspaceId &&
                          incoming().ownerId == request.auth.uid &&
                          request.auth.uid in incoming().memberUids &&
@@ -542,8 +542,8 @@ service cloud.firestore {
                          incoming().workspaceId == existing().workspaceId &&
                          incoming().ownerId == existing().ownerId &&
                          incoming().createdAt == existing().createdAt &&
-                         (isAdmin() || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly(['brandId', 'name', 'objective', 'targetAudience', 'budgetIdr', 'platforms', 'status', 'reach', 'impressions', 'engagements', 'updatedAt'])));
-        allow delete: if isValidId(workspaceId) && isValidId(campaignId) && (isAdmin() || isWorkspaceMember(workspaceId));
+                         (isAdmin() || (isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']) && incoming().diff(existing()).affectedKeys().hasOnly(['brandId', 'name', 'objective', 'targetAudience', 'budgetIdr', 'platforms', 'status', 'reach', 'impressions', 'engagements', 'updatedAt'])));
+        allow delete: if isValidId(workspaceId) && isValidId(campaignId) && (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']));
       }
 
       // --- SUBCOLLECTION: INBOX ITEMS (READ-ONLY MONITORING, MARK READ/UNREAD ONLY) ---
@@ -575,7 +575,7 @@ service cloud.firestore {
         allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(automationId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
         allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
         allow create: if isValidId(workspaceId) && isValidId(automationId) &&
-                         (isAdmin() || isWorkspaceMember(workspaceId)) &&
+                         (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER'])) &&
                          incoming().workspaceId == workspaceId &&
                          incoming().ownerId == request.auth.uid &&
                          request.auth.uid in incoming().memberUids &&
@@ -590,8 +590,8 @@ service cloud.firestore {
                          incoming().workspaceId == existing().workspaceId &&
                          incoming().ownerId == existing().ownerId &&
                          incoming().createdAt == existing().createdAt &&
-                         (isAdmin() || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerType', 'conditionSummary', 'actionType', 'enabled', 'executionCount', 'lastStatus', 'updatedAt'])));
-        allow delete: if isValidId(workspaceId) && isValidId(automationId) && (isAdmin() || isWorkspaceMember(workspaceId));
+                         (isAdmin() || (isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerType', 'conditionSummary', 'actionType', 'enabled', 'executionCount', 'lastStatus', 'updatedAt'])));
+        allow delete: if isValidId(workspaceId) && isValidId(automationId) && (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']));
       }
 
       // --- SUBCOLLECTION: AI USAGE LOGS ---
