@@ -259,6 +259,17 @@ test("Posts, Inbox read-only constraints, and subcollection isolation", async ()
       })
   );
 
+  // A creator cannot bypass review by creating an already-approved or published post.
+  await assertFails(
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).collection("posts").doc("post_bypass").set({
+      workspaceId: WORKSPACE_ID, ownerId: ALICE_UID, authorId: ALICE_UID,
+      memberUids: [ALICE_UID], brandId: "brand_1", title: "Bypass", caption: "Test",
+      mediaSource: "NONE", destinations: ["Instagram"], contentType: "TEXT",
+      status: "PUBLISHED", approvedBy: ALICE_UID, scheduledEpochMs: 0,
+      retryCount: 0, createdAt: ts, updatedAt: ts,
+    })
+  );
+
   // Reject `@DocumentId` `id` field inside payload
   await assertFails(
     aliceDb
