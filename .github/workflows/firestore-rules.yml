@@ -1,0 +1,51 @@
+name: Firestore Security Rules
+
+on:
+  pull_request:
+    paths:
+      - "firestore.rules"
+      - "firestore.test.js"
+      - "firebase.json"
+      - "package.json"
+      - ".github/workflows/firestore-rules.yml"
+  push:
+    branches: [main]
+    paths:
+      - "firestore.rules"
+      - "firestore.test.js"
+      - "firebase.json"
+      - "package.json"
+      - ".github/workflows/firestore-rules.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firestore-rules-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firestore-rules:
+    name: Firestore emulator security tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run Firestore rules tests
+        run: npm run test:rules
+        env:
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8085
+          GCP_PROJECT: demo-publify
