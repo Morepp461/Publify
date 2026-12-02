@@ -438,6 +438,9 @@ service cloud.firestore {
                          incoming().workspaceId == workspaceId &&
                          incoming().authorId == request.auth.uid &&
                          request.auth.uid in incoming().memberUids &&
+                         incoming().status in ['DRAFT', 'AWAITING_APPROVAL'] &&
+                         !('approvedBy' in incoming()) &&
+                         !('lastError' in incoming()) &&
                          incoming().keys().hasAll(['workspaceId', 'ownerId', 'authorId', 'memberUids', 'brandId', 'title', 'caption', 'mediaSource', 'destinations', 'contentType', 'status', 'scheduledEpochMs', 'retryCount', 'createdAt', 'updatedAt']) &&
                          incoming().keys().hasOnly(['workspaceId', 'ownerId', 'authorId', 'memberUids', 'brandId', 'title', 'caption', 'hashtags', 'mediaSource', 'mediaSummary', 'destinations', 'contentType', 'status', 'scheduledEpochMs', 'approvalNote', 'approvedBy', 'campaignId', 'locationTag', 'retryCount', 'lastError', 'createdAt', 'updatedAt']) &&
                          isValidTimestamp(incoming().createdAt) &&
@@ -604,7 +607,16 @@ service cloud.firestore {
       match /notifications/{notifId} {
         allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(notifId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
         allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
-        allow create: if false; // Notifications are server-generated.
+        allow create: if isValidId(workspaceId) && isValidId(notifId) &&
+                         isWorkspaceMember(workspaceId) &&
+                         incoming().workspaceId == workspaceId &&
+                         incoming().userId == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll(['workspaceId', 'userId', 'memberUids', 'title', 'body', 'category', 'unread', 'deepLinkTab', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workspaceId', 'userId', 'memberUids', 'title', 'body', 'category', 'unread', 'deepLinkTab', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidNotification(incoming());
         allow update: if isValidId(workspaceId) && isValidId(notifId) &&
                          isValidNotification(incoming()) &&
                          isValidTimestamp(incoming().updatedAt) &&
