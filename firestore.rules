@@ -328,7 +328,7 @@ service cloud.firestore {
     // --- WORKSPACES COLLECTION (TENANT ISOLATION ROOT) ---
     match /workspaces/{workspaceId} {
       allow get: if isSignedIn() && isValidId(workspaceId) && (isAdmin() || request.auth.uid == existing().ownerId || request.auth.uid in existing().memberUids);
-      allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
 
       allow create: if isSignedIn() &&
                        isValidId(workspaceId) &&
@@ -375,16 +375,16 @@ service cloud.firestore {
 
       // --- SUBCOLLECTION: MEMBERS ---
       match /members/{memberId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(memberId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(memberId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         // Membership lifecycle is performed only by trusted server functions.
         allow create, update, delete: if isAdmin();
       }
 
       // --- SUBCOLLECTION: BRANDS ---
       match /brands/{brandId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(brandId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(brandId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if isValidId(workspaceId) && isValidId(brandId) &&
                          (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER'])) &&
                          incoming().workspaceId == workspaceId &&
@@ -407,8 +407,8 @@ service cloud.firestore {
 
       // --- SUBCOLLECTION: SOCIAL ACCOUNTS ---
       match /social_accounts/{accountId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(accountId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(accountId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if isValidId(workspaceId) && isValidId(accountId) &&
                          (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER'])) &&
                          incoming().workspaceId == workspaceId &&
@@ -431,8 +431,8 @@ service cloud.firestore {
 
       // --- SUBCOLLECTION: CONTENT POSTS ---
       match /posts/{postId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(postId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(postId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if isValidId(workspaceId) && isValidId(postId) &&
                          (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'EDITOR'])) &&
                          incoming().workspaceId == workspaceId &&
@@ -485,8 +485,8 @@ service cloud.firestore {
 
       // --- SUBCOLLECTION: PROJECTS ---
       match /projects/{projectId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(projectId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(projectId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if isValidId(workspaceId) && isValidId(projectId) &&
                          (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'EDITOR'])) &&
                          incoming().workspaceId == workspaceId &&
@@ -509,8 +509,8 @@ service cloud.firestore {
 
       // --- SUBCOLLECTION: TASKS ---
       match /tasks/{taskId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(taskId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(taskId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if isValidId(workspaceId) && isValidId(taskId) &&
                          (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'EDITOR'])) &&
                          incoming().workspaceId == workspaceId &&
@@ -533,8 +533,8 @@ service cloud.firestore {
 
       // --- SUBCOLLECTION: CAMPAIGNS ---
       match /campaigns/{campaignId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(campaignId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(campaignId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if isValidId(workspaceId) && isValidId(campaignId) &&
                          (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'EDITOR'])) &&
                          incoming().workspaceId == workspaceId &&
@@ -551,14 +551,14 @@ service cloud.firestore {
                          incoming().workspaceId == existing().workspaceId &&
                          incoming().ownerId == existing().ownerId &&
                          incoming().createdAt == existing().createdAt &&
-                         (isAdmin() || (isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']) && incoming().diff(existing()).affectedKeys().hasOnly(['brandId', 'name', 'objective', 'targetAudience', 'budgetIdr', 'platforms', 'status', 'reach', 'impressions', 'engagements', 'updatedAt'])));
+                         (isAdmin() || (isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']) && incoming().diff(existing()).affectedKeys().hasOnly(['brandId', 'name', 'objective', 'targetAudience', 'budgetIdr', 'platforms', 'status', 'updatedAt'])));
         allow delete: if isValidId(workspaceId) && isValidId(campaignId) && (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']));
       }
 
       // --- SUBCOLLECTION: INBOX ITEMS (READ-ONLY MONITORING, MARK READ/UNREAD ONLY) ---
       match /inbox_items/{itemId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(itemId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(itemId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if false; // Inbox ingestion is server-only.
         allow update: if isValidId(workspaceId) && isValidId(itemId) &&
                          isValidInboxItem(incoming()) &&
@@ -572,8 +572,8 @@ service cloud.firestore {
 
       // --- SUBCOLLECTION: AUTOMATIONS ---
       match /automations/{automationId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(automationId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(automationId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if isValidId(workspaceId) && isValidId(automationId) &&
                          (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER'])) &&
                          incoming().workspaceId == workspaceId &&
@@ -590,14 +590,14 @@ service cloud.firestore {
                          incoming().workspaceId == existing().workspaceId &&
                          incoming().ownerId == existing().ownerId &&
                          incoming().createdAt == existing().createdAt &&
-                         (isAdmin() || (isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerType', 'conditionSummary', 'actionType', 'enabled', 'executionCount', 'lastStatus', 'updatedAt'])));
+                         (isAdmin() || (isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerType', 'conditionSummary', 'actionType', 'enabled', 'updatedAt'])));
         allow delete: if isValidId(workspaceId) && isValidId(automationId) && (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']));
       }
 
       // --- SUBCOLLECTION: AI USAGE LOGS ---
       match /ai_logs/{logId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(logId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(logId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         // AI usage, provider metering, and billing records are server-owned.
         allow create, update: if false;
         allow delete: if isAdmin();
@@ -605,8 +605,8 @@ service cloud.firestore {
 
       // --- SUBCOLLECTION: NOTIFICATIONS ---
       match /notifications/{notifId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(notifId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(notifId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if isValidId(workspaceId) && isValidId(notifId) &&
                          isWorkspaceMember(workspaceId) &&
                          incoming().workspaceId == workspaceId &&
@@ -629,8 +629,8 @@ service cloud.firestore {
 
       // --- SUBCOLLECTION: REPORTS ---
       match /reports/{reportId} {
-        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(reportId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
-        allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(reportId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow list: if isSignedIn() && (isAdmin() || isWorkspaceMember(workspaceId));
         allow create: if isValidId(workspaceId) && isValidId(reportId) &&
                          (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'ANALYST'])) &&
                          incoming().workspaceId == workspaceId &&
