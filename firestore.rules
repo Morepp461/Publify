@@ -68,10 +68,13 @@ service cloud.firestore {
     }
 
     function isWorkspaceRole(workspaceId, allowedRoles) {
-      return isSignedIn() &&
-             exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.status == 'ACTIVE' &&
-             get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role in allowedRoles;
+      return isWorkspaceOwner(workspaceId) ||
+             (
+               isSignedIn() &&
+               exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)) &&
+               get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.status == 'ACTIVE' &&
+               get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role in allowedRoles
+             );
     }
 
     function isWorkspaceOwner(workspaceId) {
@@ -431,7 +434,7 @@ service cloud.firestore {
         allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(postId) && (isAdmin() || request.auth.uid in existing().memberUids || isWorkspaceMember(workspaceId));
         allow list: if isSignedIn() && (isAdmin() || request.auth.uid in existing().memberUids);
         allow create: if isValidId(workspaceId) && isValidId(postId) &&
-                         (isAdmin() || isWorkspaceMember(workspaceId)) &&
+                         (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'EDITOR'])) &&
                          incoming().workspaceId == workspaceId &&
                          incoming().authorId == request.auth.uid &&
                          request.auth.uid in incoming().memberUids &&
@@ -449,17 +452,26 @@ service cloud.firestore {
                          (
                            isAdmin() ||
                            (
-                             isWorkspaceMember(workspaceId) &&
                              existing().status != 'ARCHIVED' &&
                              (
-                               // Edit content / schedule / retry
-                               incoming().diff(existing()).affectedKeys().hasOnly(['brandId', 'title', 'caption', 'hashtags', 'mediaSource', 'mediaSummary', 'destinations', 'contentType', 'status', 'scheduledEpochMs', 'campaignId', 'locationTag', 'retryCount', 'lastError', 'updatedAt']) ||
-                               // Approval action
-                               incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvalNote', 'approvedBy', 'updatedAt'])
+                               (
+                                 isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'EDITOR']) &&
+                                 incoming().diff(existing()).affectedKeys().hasOnly(['brandId', 'title', 'caption', 'hashtags', 'mediaSource', 'mediaSummary', 'destinations', 'contentType', 'scheduledEpochMs', 'campaignId', 'locationTag', 'updatedAt'])
+                               ) ||
+                               (
+                                 isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER', 'CLIENT']) &&
+                                 incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvalNote', 'approvedBy', 'updatedAt']) &&
+                                 incoming().status in ['AWAITING_APPROVAL', 'CHANGES_REQUESTED', 'APPROVED']
+                               ) ||
+                               (
+                                 isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'PUBLISHER']) &&
+                                 incoming().diff(existing()).affectedKeys().hasOnly(['status', 'scheduledEpochMs', 'retryCount', 'lastError', 'updatedAt']) &&
+                                 incoming().status in ['SCHEDULED', 'PUBLISHING', 'PUBLISHED', 'FAILED']
+                               )
                              )
                            )
                          );
-        allow delete: if isValidId(workspaceId) && isValidId(postId) && (isAdmin() || isWorkspaceMember(workspaceId));
+        allow delete: if isValidId(workspaceId) && isValidId(postId) && (isAdmin() || isWorkspaceRole(workspaceId, ['OWNER', 'ADMIN', 'MANAGER']));
       }
 
       // --- SUBCOLLECTION: PROJECTS ---
