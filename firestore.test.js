@@ -54,13 +54,13 @@ async function seedAliceWorkspace() {
       ownerId: ALICE_UID,
       name: "Alice Marketing",
       agencyMode: false,
-      planTier: "PRO",
-      proTrialActive: true,
+      planTier: "FREE",
+      proTrialActive: false,
       billingCurrency: "IDR",
-      maxMembers: 7,
-      socialAccountLimit: 10,
-      scheduledPostQuota: 200,
-      aiQuotaLimit: 150,
+      maxMembers: 1,
+      socialAccountLimit: 3,
+      scheduledPostQuota: 30,
+      aiQuotaLimit: 20,
       aiQuotaUsed: 0,
       paygEnabled: false,
       paygCapIdr: 0,
@@ -172,18 +172,33 @@ test("Workspace tenant isolation & member capacity limit enforcement", async () 
     })
   );
 
-  // Reject exceeding Pro 7-member cap (8 UIDs > maxMembers 7)
+  // Client-side membership roster and paid entitlement changes are server-only.
   await assertFails(
     aliceDb.collection("workspaces").doc(WORKSPACE_ID).update({
-      memberUids: [ALICE_UID, "u2", "u3", "u4", "u5", "u6", "u7", "u8"],
+      memberUids: [ALICE_UID, BOB_UID],
       updatedAt: new Date(Date.now() - 500),
     })
   );
-
-  // Valid Pro 7-member roster update succeeds
+  await assertFails(
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).update({
+      planTier: "PRO",
+      maxMembers: 7,
+      socialAccountLimit: 10,
+      scheduledPostQuota: 250,
+      aiQuotaLimit: 150,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).update({
+      aiQuotaUsed: 0,
+      paygSpentIdr: 0,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
   await assertSucceeds(
     aliceDb.collection("workspaces").doc(WORKSPACE_ID).update({
-      memberUids: [ALICE_UID, BOB_UID, "u3", "u4", "u5", "u6", "u7"],
+      name: "Alice Marketing Updated",
       updatedAt: new Date(Date.now() - 500),
     })
   );
@@ -343,6 +358,26 @@ test("Posts, Inbox read-only constraints, and subcollection isolation", async ()
         content: "Edited message",
         updatedAt: new Date(Date.now() - 500),
       })
+  );
+});
+
+test("Client cannot create AI usage logs or manipulate AI spend", async () => {
+  const aliceDb = await seedAliceWorkspace();
+  await assertFails(
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).collection("ai_logs").doc("fake_log").set({
+      workspaceId: WORKSPACE_ID,
+      userId: ALICE_UID,
+      memberUids: [ALICE_UID],
+      provider: "fake",
+      model: "fake-model",
+      requestType: "CAPTION",
+      promptSummary: "fabricated",
+      estimatedTokens: 1,
+      estimatedCostIdr: 0,
+      outcome: "SUCCESS",
+      createdAt: nowPast(),
+      updatedAt: nowPast(),
+    })
   );
 });
 
