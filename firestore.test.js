@@ -313,21 +313,17 @@ test("Posts, Inbox read-only constraints, and subcollection isolation", async ()
     bobDb.collection("workspaces").doc(WORKSPACE_ID).collection("posts").get()
   );
 
-  // Inbox item read-only: cannot modify content on update, only unread/sentiment
-  await assertSucceeds(
-    aliceDb
-      .collection("workspaces")
-      .doc(WORKSPACE_ID)
-      .collection("inbox_items")
-      .doc("inbox_1")
-      .set({
+  // Inbox ingestion is server-only; client cannot fabricate source content.
+  await assertFails(
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID)
+      .collection("inbox_items").doc("inbox_1").set({
         workspaceId: WORKSPACE_ID,
         ownerId: ALICE_UID,
         memberUids: [ALICE_UID],
         platform: "Instagram",
         sourceType: "COMMENT",
         authorHandle: "@creator",
-        content: "Love the new UI!",
+        content: "Fabricated item",
         sentiment: "POSITIVE",
         confidence: 0.94,
         unread: true,
@@ -335,30 +331,65 @@ test("Posts, Inbox read-only constraints, and subcollection isolation", async ()
         updatedAt: ts,
       })
   );
-
+  // Seed an authentic server-ingested item to test user read-state changes.
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await context.firestore().collection("workspaces").doc(WORKSPACE_ID)
+      .collection("inbox_items").doc("inbox_1").set({
+        workspaceId: WORKSPACE_ID, ownerId: ALICE_UID, memberUids: [ALICE_UID],
+        platform: "Instagram", sourceType: "COMMENT", authorHandle: "@creator",
+        content: "Server ingested", sentiment: "POSITIVE", confidence: 0.94,
+        unread: true, createdAt: ts, updatedAt: ts,
+      });
+  });
   await assertSucceeds(
-    aliceDb
-      .collection("workspaces")
-      .doc(WORKSPACE_ID)
-      .collection("inbox_items")
-      .doc("inbox_1")
-      .update({
-        unread: false,
-        updatedAt: new Date(Date.now() - 500),
-      })
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).collection("inbox_items")
+      .doc("inbox_1").update({ unread: false, updatedAt: new Date(Date.now() - 500) })
   );
-
   await assertFails(
-    aliceDb
-      .collection("workspaces")
-      .doc(WORKSPACE_ID)
-      .collection("inbox_items")
-      .doc("inbox_1")
-      .update({
-        content: "Edited message",
-        updatedAt: new Date(Date.now() - 500),
-      })
+    aliceDb.collection("workspaces").doc(WORKSPACE_ID).collection("inbox_items")
+      .doc("inbox_1").update({ content: "Edited message", updatedAt: new Date(Date.now() - 500) })
   );
+});
+
+test("Workspace role permissions prevent privilege escalation", async () => {
+  const ts = nowPast();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await db.collection("workspaces").doc(WORKSPACE_ID).set({
+      ownerId: ALICE_UID, name: "Role Test", agencyMode: false, planTier: "BUSINESS",
+      maxMembers: 25, socialAccountLimit: 30, scheduledPostQuota: 1000,
+      aiQuotaLimit: 500, aiQuotaUsed: 0, paygEnabled: false, paygCapIdr: 0,
+      paygSpentIdr: 0, memberUids: [ALICE_UID, "editor_1", "analyst_1", "client_1", "publisher_1"],
+      createdAt: ts, updatedAt: ts,
+    });
+    for (const [uid, role] of [["editor_1","EDITOR"],["analyst_1","ANALYST"],["client_1","CLIENT"],["publisher_1","PUBLISHER"]]) {
+      await db.collection("workspaces").doc(WORKSPACE_ID).collection("members").doc(uid).set({
+        workspaceId: WORKSPACE_ID, userId: uid, email: uid+"@example.com", displayName: uid,
+        role, status: "ACTIVE", invitedBy: ALICE_UID,
+        memberUids: [ALICE_UID, "editor_1", "analyst_1", "client_1", "publisher_1"],
+        createdAt: ts, updatedAt: ts,
+      });
+    }
+    await db.collection("workspaces").doc(WORKSPACE_ID).collection("posts").doc("post_role").set({
+      workspaceId: WORKSPACE_ID, ownerId: ALICE_UID, authorId: "editor_1",
+      memberUids: [ALICE_UID, "editor_1", "analyst_1", "client_1", "publisher_1"],
+      brandId: "brand_1", title: "Role test", caption: "Caption", hashtags: "",
+      mediaSource: "NONE", mediaSummary: "", destinations: ["Instagram"],
+      contentType: "POST", status: "AWAITING_APPROVAL", scheduledEpochMs: 0,
+      retryCount: 0, createdAt: ts, updatedAt: ts,
+    });
+  });
+  const editor = testEnv.authenticatedContext("editor_1").firestore();
+  const analyst = testEnv.authenticatedContext("analyst_1").firestore();
+  const client = testEnv.authenticatedContext("client_1").firestore();
+  const publisher = testEnv.authenticatedContext("publisher_1").firestore();
+  const post = (db) => db.collection("workspaces").doc(WORKSPACE_ID).collection("posts").doc("post_role");
+  await assertSucceeds(post(editor).update({caption:"Edited",updatedAt:new Date(Date.now()-500)}));
+  await assertFails(post(editor).update({status:"APPROVED",approvedBy:"editor_1",updatedAt:new Date(Date.now()-500)}));
+  await assertFails(post(analyst).update({caption:"No access",updatedAt:new Date(Date.now()-500)}));
+  await assertSucceeds(post(client).update({status:"APPROVED",approvedBy:"client_1",updatedAt:new Date(Date.now()-500)}));
+  await assertSucceeds(post(publisher).update({status:"SCHEDULED",scheduledEpochMs:Date.now()+3600000,updatedAt:new Date(Date.now()-500)}));
+  await assertFails(post(publisher).update({status:"PUBLISHED",updatedAt:new Date(Date.now()-500)}));
 });
 
 test("Client cannot create AI usage logs or manipulate AI spend", async () => {
