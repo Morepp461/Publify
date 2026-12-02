@@ -242,7 +242,7 @@ test("Posts, Inbox read-only constraints, and subcollection isolation", async ()
         workspaceId: WORKSPACE_ID,
         ownerId: ALICE_UID,
         authorId: ALICE_UID,
-        memberUids: [ALICE_UID],
+        memberUids: [ALICE_UID, "eve_789"],
         brandId: "brand_1",
         title: "Launch Teaser",
         caption: "Meet Publify!",
@@ -311,6 +311,15 @@ test("Posts, Inbox read-only constraints, and subcollection isolation", async ()
   );
   await assertFails(
     bobDb.collection("workspaces").doc(WORKSPACE_ID).collection("posts").doc("post_1").get()
+  );
+  // A forged memberUids entry must not grant access to a non-member.
+  const eveDb = testEnv.authenticatedContext("eve_789").firestore();
+  await assertFails(
+    eveDb.collection("workspaces").doc(WORKSPACE_ID).collection("posts").doc("post_1").get()
+  );
+  await assertFails(
+    eveDb.collection("workspaces").doc(WORKSPACE_ID).collection("posts")
+      .where("memberUids", "array-contains", "eve_789").get()
   );
   await assertFails(
     bobDb
