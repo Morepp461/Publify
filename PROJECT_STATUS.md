@@ -1,22 +1,32 @@
-# Publify — Project Status
+# Publify Project Status
 
-**Tagline:** ONE PLATFORM. EVERY CHANNEL. COMPLETE CONTROL.
-**Target Runtime in Workspace:** Native Android (Kotlin + Jetpack Compose + Material 3) backed by Firebase (`Auth`, `Cloud Firestore`, `App Check`, `Firebase AI Logic`).
+Baseline: PRD v1.0 (2 December 2026). Architecture decision: PRD-aligned stack. Dedicated Supabase project: awaiting owner provisioning.
 
-## 1. Summary Status
-- **Android Application Core:** `IMPLEMENTED` — Complete Material 3 Compose application with adaptive navigation (`NavigationBar` on compact screens, `NavigationRail` on expanded `>= 840.dp`), Ocean Blue `#168BDB` default theme, 10 preset themes (Light / Dark / System), and 9 PRD languages (`en`, `id`, `es`, `pt`, `fr`, `de`, `ja`, `ko`, `zh`).
-- **Firebase Cloud Backend (Android):** `IMPLEMENTED & RULES DEPLOYED` — Provisioned Firebase project `vreeo-assistant` with Google Sign-In (`CredentialManager`), named Cloud Firestore database (`ai-studio-android-publify-a9553e46-2e90-4c4a-b486-dd702f8b7764`), zero-trust `firestore.rules` (6/6 emulator rules tests passed + deployed), and Firebase AI Logic (`gemini-3.8-flash`, `gemini-3.5-flash-lite`) protected by Play Integrity / Debug App Check.
-- **External SaaS Infrastructure (Outside Container):** `BLOCKED / EXTERNAL SETUP REQUIRED` — Next.js Web application, Cloudflare Workers/Pages/R2/Queues/Cron, Supabase PostgreSQL, Midtrans Snap/Core production server settlement, and third-party Social Platform Developer App Reviews (Meta, TikTok, Google/YouTube, X, LinkedIn, Pinterest, Snapchat, Telegram, WhatsApp Cloud API). See `KNOWN_LIMITATIONS.md` for details.
+## Verified state
+- Existing repository was a native Kotlin + Jetpack Compose + Firebase prototype.
+- The previous Firestore security PR was closed as superseded; it is not the target backend.
+- New branch feat/prd-v1-platform-foundation is the active PRD migration branch.
+- Initial Next.js web shell, Expo Android shell, shared TypeScript domain package, and workspace CI workflow have been added on that branch.
+- Supabase Auth integration code is scaffolded but cannot be connected or verified until the dedicated project and environment variables exist.
+- No Supabase schema or RLS migration has been applied.
+- No Cloudflare Worker has been deployed.
+- No social provider OAuth/publishing integration or Midtrans settlement is enabled.
 
-## 2. Module Status Breakdown
-| Domain | Android + Firebase Status | External Web / Server Status | Notes |
-| --- | --- | --- | --- |
-| Google Auth & Multi-Workspace | `IMPLEMENTED` | `OUT_OF_CONTAINER` | Credential Manager Google Sign-In + Firestore workspace/member isolation |
-| Pro 7-Member Cap & RBAC | `IMPLEMENTED` | `OUT_OF_CONTAINER` | Owner + up to 6 invited members enforced in app logic + Firestore rules |
-| 11 Social Channels Registry | `IMPLEMENTED` | `BLOCKED_APP_REVIEW` | Channel management, API capability matrix, sync/reconnect state in Firestore; real OAuth callbacks require platform developer approvals + server redirect URIs |
-| Composer, Calendar & Approvals | `IMPLEMENTED` | `OUT_OF_CONTAINER` | Multi-platform composer, Photo Picker, SAF Google Drive picker, draft/schedule/approval/retry flows |
-| Monday-Style Projects & Tasks | `IMPLEMENTED` | `OUT_OF_CONTAINER` | Kanban, List, Timeline views + checklists + post linking |
-| AI Assistant (`Firebase.ai`) | `IMPLEMENTED` | `OUT_OF_CONTAINER` | Streaming chat, structured JSON captions, sentiment classification, quota & opt-in PAYG cap checks |
-| Read-Only Unified Inbox | `IMPLEMENTED` | `WEBHOOK_REQUIRED` | Read-only inbox + sentiment/intent badges; zero DM/comment reply controls per PRD |
-| Analytics, Campaigns & PDF/CSV Reports | `IMPLEMENTED` | `OUT_OF_CONTAINER` | Live workspace/channel metrics, campaign tracker, local Android `PdfDocument` & CSV export via `FileProvider` |
-| Billing Plans, PAYG & Super Admin | `IMPLEMENTED` | `MIDTRANS_SERVER_REQUIRED` | Plan catalog (`Free`, `Pro`, `Business`, `Enterprise`), ad-free flag, PAYG cap controls, Super Admin workspace overview |
+## Status by area
+| Area | Status | Evidence / blocker |
+|---|---|---|
+| PRD architecture migration | IN_PROGRESS | Monorepo foundation branch |
+| Web app | SCAFFOLD | Next.js shell and server-side Supabase client |
+| Android app | SCAFFOLD | Expo shell; auth and data not connected |
+| Shared domain | FOUNDATION | Plan, role, content, provider types |
+| Supabase database/Auth/RLS | BLOCKED_EXTERNAL_SETUP | Dedicated project not yet created |
+| Cloudflare Workers/Queues/Cron | NOT_IMPLEMENTED | Worker infrastructure phase not started |
+| Social integrations | NOT_IMPLEMENTED | Official credentials, scopes, reviews, and adapters required |
+| AI/PAYG | NOT_IMPLEMENTED | Provider adapters, metering, consent, ledger, and caps required |
+| Analytics/reporting | NOT_IMPLEMENTED | Provider sync and report pipelines required |
+| Billing/Midtrans | NOT_IMPLEMENTED | Server order creation, signed webhook verification, reconciliation required |
+| Super Admin | NOT_IMPLEMENTED | Admin identity and audit model required |
+| CI | ADDED_NOT_YET_VERIFIED | GitHub Actions run required |
+| Production deployment | NOT_DEPLOYED | No production configuration or secrets |
+
+A feature is not complete when only its screen exists. It must include backend behavior, authorization, validation, error handling, tests, and observability.
