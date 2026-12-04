@@ -1,24 +1,51 @@
-# Publify — Implementation Roadmap
+# Publify Implementation Roadmap
 
-## Phase 1: Foundation, Identity & Security (`COMPLETED IN ANDROID`)
-- App identity (`com.aistudio.publify.kxqmpz`), custom Ocean Blue adaptive launcher icon, bundled typography (`Plus Jakarta Sans`, `Inter`, `JetBrains Mono`), and hero banner.
-- Google Sign-In via Jetpack `CredentialManager` (`GetSignInWithGoogleOption` + `GetGoogleIdOption`).
-- Named Cloud Firestore database provisioning, `firebase-blueprint.json`, zero-trust `firestore.rules`, and Firestore emulator test suite (`firestore.test.js`).
-- Firebase App Check initialization before Compose UI.
+The PRD is the scope authority. Work proceeds in dependency order; provider capabilities are enabled only after official authorization is verified.
 
-## Phase 2: Core Multi-Workspace SaaS & Publishing (`COMPLETED IN ANDROID`)
-- Multi-workspace & multi-brand switching, Owner role superset, Pro plan 7-member cap (1 Owner + 6 invited).
-- Multi-platform Content Composer with zero-permission Photo Picker (`PickVisualMedia`), SAF document/Google Drive URI import, caption/hashtag/location metadata, draft/schedule/approval/failed-retry workflows, and Calendar/Queue tabs.
-- All 11 PRD social platforms modeled with explicit official API capabilities and review requirements.
+## Phase 0 — Architecture migration
+- [x] Record PRD v1.0 as baseline.
+- [x] Establish PRD-aligned monorepo branch.
+- [x] Add initial Next.js, Expo, and shared TypeScript foundations.
+- [x] Add initial Cloudflare Worker health service.
+- [x] Add web email/password and Google OAuth initiation, registration, and password recovery flows.
+- [x] Add Android email/password sign-in/registration and SecureStore-backed session storage.
+- [x] Pass GitHub Actions package install, typecheck, and web production build on foundation commit.
+- [ ] Generate and commit pnpm lockfile from a reviewed dependency install.
+- [ ] Validate Expo Android native build and device behavior.
+- [ ] Remove/archive legacy Firebase/Kotlin runtime after replacement is stable.
 
-## Phase 3: Work Management, AI, Inbox & Reporting (`COMPLETED IN ANDROID`)
-- Monday-style Projects & Tasks (Kanban, List, Timeline) synced via Firestore snapshot listeners.
-- Firebase AI Logic (`gemini-3.8-flash`, `gemini-3.5-flash-lite`) streaming assistant, structured JSON caption generator, and inbox sentiment classification with strict free-quota + opt-in PAYG cap guards.
-- Read-only Unified Inbox (no reply buttons), Workflow Automations, Notifications, Campaigns, Analytics, and native PDF/CSV report export.
-- 10 curated themes (Light / Dark / System) and 9 PRD languages persisted via DataStore.
+## Phase 1 — Supabase foundation
+- [ ] Owner creates a dedicated Publify Supabase project.
+- [ ] Inspect current CLI and link only the dedicated project.
+- [ ] Create migrations for profiles, preferences, workspaces, memberships, invitations, roles, permissions, and settings.
+- [ ] Add RLS policies and pgTAP tests for cross-workspace isolation and privilege escalation.
+- [ ] Verify email/Google Auth, email verification, recovery, MFA/session controls, export, and deletion against the project.
+- [ ] Verify migrations and Supabase security advisors.
 
-## Phase 4: External Production Infrastructure (`NEXT — REQUIRES EXTERNAL ACCOUNTS & DEPLOYMENT`)
-1. Deploy Web SaaS client (`Next.js` on Cloudflare Pages) + API Workers (`Cloudflare Workers`, `Queues`, `Cron Triggers`).
-2. Configure OAuth Apps & submit App Reviews for Meta (Instagram/Facebook/Threads/WhatsApp), TikTok, YouTube/Google, X, LinkedIn, Pinterest, Snapchat, and Telegram Bot webhooks.
-3. Deploy server-side Midtrans Snap/Core payment webhook verification and automated subscription renewal settlement.
-4. Set up production Admin/Custom Claims provisioning workflow alongside `/admins/{uid}` allowlist.
+## Phase 2 — Core workspace and brand operations
+- [ ] Workspace creation, switching, membership, invitation accept/reject, agency/client access.
+- [ ] Brands, brand members, settings, audit events.
+- [ ] Central entitlement service and plan limits enforced by trusted backend.
+
+## Phase 3 — Content and publishing foundation
+- [ ] Provider capability registry and account connection lifecycle.
+- [ ] Content drafts, per-platform destinations, media references, approvals, calendar and queue.
+- [ ] Cloudflare queue consumer, scheduler, retries, idempotency and publishing audit.
+- [ ] Google Drive and Canva integrations using approved scopes and official APIs.
+
+## Phase 4 — Operations and collaboration
+- [ ] Projects, tasks, subtasks, chat, notifications, activity logs.
+- [ ] Campaigns, automation workflows, read-only inbox and social listening.
+- [ ] Analytics sync and report generation/export/delivery.
+
+## Phase 5 — AI and monetization
+- [ ] Provider/model adapters, real usage/cost metering and immutable transaction ledger.
+- [ ] Explicit PAYG consent, selected provider/model, daily/monthly/user/workspace caps and hard-stop behavior.
+- [ ] Midtrans checkout, signed webhooks, reconciliation, invoices, renewals, grace period and refunds.
+- [ ] Ads policy for Free and ad-free paid entitlements.
+
+## Phase 6 — Super Admin, security and release
+- [ ] Super Admin, audited entitlement overrides and restricted support impersonation.
+- [ ] Sentry, PostHog, API/webhook observability and alerting.
+- [ ] E2E, mobile, security, migration and load tests.
+- [ ] Production deploy, smoke tests and post-deploy health verification.

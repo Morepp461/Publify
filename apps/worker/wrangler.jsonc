@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "publify-jobs",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-04",
+  "observability": { "enabled": true }
+}

@@ -1,17 +1,29 @@
-# Publify — Feature Matrix
+# Publify Feature Matrix
 
-| Feature Area | PRD Scope | Implementation Status | Details |
-| --- | --- | --- | --- |
-| Auth & Session | Google Sign-In, Auto Sign-In, Sign-Out | `IMPLEMENTED` | `CredentialManager` + Firebase Auth (`NonCancellable` credential clear on sign-out) |
-| Multi-Workspace & Agency | Multiple workspaces, switch, create, brands | `IMPLEMENTED` | Firestore `/workspaces` filtered by `memberUids` + `/brands` subcollection |
-| Role & Member Cap | Owner superset, 6 RBAC roles, Pro = 7 max | `IMPLEMENTED` | Enforced in UI, `PublifyViewModel`, and `firestore.rules` (`maxMembers` & `isValidMemberUids`) |
-| 11 Social Channels | IG, FB, TT, YT, X, Threads, LI, Pin, TG, WA, Snap | `PARTIAL_CLIENT` | Channel registry, capability flags, sync/token status in Android; live external OAuth tokens require platform App Review & backend callback workers |
-| Content Composer & Queue | Draft, Schedule, Approval, Retry Failed, Preview | `IMPLEMENTED` | Full Firestore `/posts` pipeline + Photo Picker + SAF Google Drive picker |
-| Projects & Tasks | Kanban, List, Timeline, Checklists | `IMPLEMENTED` | Firestore `/projects` & `/tasks` with priority, assignee, checklist progress |
-| Analytics & Campaigns | Metrics, Charts, Campaigns, PDF/CSV Export | `IMPLEMENTED` | Live workspace aggregations, Compose Canvas charts, native Android `PdfDocument` + CSV share |
-| Unified Inbox | Read-only inbox + Sentiment/Intent tags | `IMPLEMENTED` | Strict read-only policy; zero reply/DM send actions |
-| AI Assistant | Chat, Caption JSON, Sentiment, PAYG guard | `IMPLEMENTED` | Firebase AI Logic (`gemini-3.8-flash` & `gemini-3.5-flash-lite`) + Firestore `/ai_logs` |
-| Automations & Notifications | Rule toggles, Alerts feed | `IMPLEMENTED` | Firestore `/automations` & `/notifications` |
-| Themes & Localization | 10 Themes (L/D/Sys), 9 Languages | `IMPLEMENTED` | DataStore persistence + Ocean Blue `#168BDB` default |
-| Billing & Midtrans | Plan tiers, PAYG cap, Ads notice on Free | `PARTIAL_CLIENT` | Tier selection & PAYG cap config persisted; real Midtrans payment settlement requires external webhook server |
-| Super Admin | Global workspace telemetry & overrides | `IMPLEMENTED` | Gated by Firestore `/admins/{uid}` + `admin: true` claim |
+Status values: NOT_STARTED, SCAFFOLD, IN_PROGRESS, BLOCKED_EXTERNAL_SETUP, VERIFIED.
+
+| PRD domain | Current status | Completion evidence required |
+|---|---|---|
+| Web application | SCAFFOLD | Production build, responsive E2E, accessibility checks |
+| Android application | SCAFFOLD | Expo Android build, device tests, navigation and lifecycle |
+| Shared backend | BLOCKED_EXTERNAL_SETUP | Dedicated Supabase project, schema, migrations, RLS tests |
+| Auth and account security | SCAFFOLD | Email/password, Google OAuth, verification, recovery, MFA, sessions, export/deletion |
+| Workspaces and agency | NOT_STARTED | Membership lifecycle, scoped client access, cross-tenant RLS tests |
+| Brands | NOT_STARTED | CRUD, membership, social-account assignment |
+| Social integrations (11) | NOT_STARTED | Official capability proof, OAuth, refresh, revoke, health |
+| Composer and content lifecycle | NOT_STARTED | Validation, per-platform variants, approval history, safe transitions |
+| Calendar and scheduling | NOT_STARTED | Timezone correctness, queue controls, idempotent jobs |
+| Google Drive and Canva | NOT_STARTED | Authorized OAuth, minimum scopes, picker/import/export tests |
+| AI and PAYG | NOT_STARTED | Consent, provider/model selection, real usage, cost ledger, caps, stop behavior |
+| Analytics and insights | NOT_STARTED | Authorized data sync, timestamps, metric definitions, historical tests |
+| Reporting and exports | NOT_STARTED | PDF, Excel, CSV, PowerPoint and scheduled delivery tests |
+| Team, chat and activity | NOT_STARTED | Server-side roles, invitations, message authorization, audit trail |
+| Projects and campaigns | NOT_STARTED | Kanban/List/Calendar/Timeline, tasks, campaign linkage |
+| Unified Inbox and listening | NOT_STARTED | Read-only enforcement and authorized-source ingestion |
+| Automation | NOT_STARTED | Trigger/action permission checks, loop prevention, retries, idempotency |
+| Notifications | NOT_STARTED | In-app, web push, Android push, email and preferences |
+| Plans, billing and ads | NOT_STARTED | Server entitlements, signed payment webhook, renewals, invoices, limits |
+| Super Admin | NOT_STARTED | Restricted admin access, audited overrides, support impersonation controls |
+| Monitoring | NOT_STARTED | Sentry, PostHog privacy controls, queue and cost telemetry |
+| Public API and webhooks | NOT_STARTED | Scoped keys, signatures, rate limits, retries, audit |
+| CI/CD and deployment | SCAFFOLD | Passing CI, migrations, deployments, health and smoke tests |

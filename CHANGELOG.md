@@ -1,8 +1,13 @@
 # Changelog
 
-## v1.0.0 — Initial Android + Firebase Release
-- **Identity & Theme:** Configured package `com.aistudio.publify.kxqmpz`, custom Ocean Blue `#168BDB` adaptive launcher icon, bundled typography (`Plus Jakarta Sans`, `Inter`, `JetBrains Mono`), 10 preset themes (Light / Dark / System), and 9 PRD languages (`en`, `id`, `es`, `pt`, `fr`, `de`, `ja`, `ko`, `zh`).
-- **Authentication & Security:** Implemented Google Sign-In with Jetpack `CredentialManager`, Firebase Auth, App Check initialization, `firebase-blueprint.json`, zero-trust `firestore.rules`, and Firestore Emulator tests (`6/6` passing).
-- **SaaS Workspace Core:** Built multi-workspace & multi-brand switching, RBAC roles with Owner superset, and Pro 7-member cap enforcement.
-- **Publishing & Work Management:** Implemented Multi-Platform Composer (Photo Picker + SAF Google Drive URI import), Calendar & Queue, Approval & Failed-Retry workflows, 11-platform API capability registry, and Monday-style Kanban/List/Timeline Projects & Tasks.
-- **AI, Analytics, Operations & Billing:** Integrated Firebase AI Logic (`gemini-3.8-flash`, `gemini-3.5-flash-lite`) with free-quota + PAYG cap protection, Read-Only Unified Inbox with AI sentiment classification, Campaigns & Charts, native PDF/CSV export, Automations, Notifications, Billing & PAYG console, and Super Admin overview.
+## PRD v1.0 architecture migration — 4 December 2026
+- Closed the legacy Firestore security PR as superseded by the approved PRD architecture.
+- Created the PRD migration branch feat/prd-v1-platform-foundation and draft PR #2.
+- Added the Next.js web shell with Supabase SSR, email/password login and registration, Google OAuth initiation, password recovery, callback exchange, and sign-out actions.
+- Added the Expo SDK 58 Android shell with email/password authentication UI and SecureStore-backed Supabase session storage.
+- Added shared TypeScript domain types for plan tiers, workspace roles, content statuses, permission vocabulary, and social providers.
+- Added a Cloudflare Worker health endpoint as the first infrastructure scaffold; no job queues or cron tasks are enabled.
+- Added GitHub Actions checks for dependency installation, shared/web/mobile/worker typechecks, and Next.js production build. Run 47277128922 passed.
+- Rewrote architecture, status, feature matrix, roadmap, security, QA, and deployment documentation to reflect verified state and outstanding blockers.
+
+This entry records repository changes, not a production release. Supabase schema/RLS, Cloudflare job processing, social provider integrations, Midtrans settlement, AI/PAYG ledger, and production deployment remain incomplete.

@@ -1,0 +1,10 @@
+export const PLAN_TIERS=["FREE","PRO","BUSINESS","ENTERPRISE"] as const;
+export type PlanTier=(typeof PLAN_TIERS)[number];
+export const WORKSPACE_ROLES=["OWNER","ADMIN","MANAGER","EDITOR","PUBLISHER","ANALYST","CLIENT"] as const;
+export type WorkspaceRole=(typeof WORKSPACE_ROLES)[number];
+export const CONTENT_STATUSES=["DRAFT","AWAITING_APPROVAL","CHANGES_REQUESTED","APPROVED","SCHEDULED","PUBLISHING","PUBLISHED","FAILED","ARCHIVED"] as const;
+export type ContentStatus=(typeof CONTENT_STATUSES)[number];
+export type Permission="workspace.manage"|"members.manage"|"billing.manage"|"social_accounts.manage"|"content.create"|"content.edit"|"content.delete"|"content.approve"|"content.publish"|"analytics.view"|"reports.export"|"projects.manage"|"campaigns.manage";
+export const SOCIAL_PROVIDERS=["INSTAGRAM","FACEBOOK","TIKTOK","YOUTUBE","X","THREADS","LINKEDIN","PINTEREST","TELEGRAM","WHATSAPP_BUSINESS","SNAPCHAT"] as const;
+export type SocialProvider=(typeof SOCIAL_PROVIDERS)[number];
+export type WorkspaceSummary={id:string;name:string;planTier:PlanTier;role:WorkspaceRole};
