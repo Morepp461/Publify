@@ -1,0 +1,4 @@
+import Link from "next/link";
+import {updatePassword} from "./actions";
+type Props={searchParams:Promise<{error?:string}>};
+export default async function ResetPasswordPage({searchParams}:Props){const{error}=await searchParams;return <main className="auth-wrap"><section className="auth-card"><Link className="brand" href="/"><span className="brand-mark">P</span> publify</Link><h1>Choose a new password</h1><p className="muted">Open this page from a valid password recovery link.</p>{error&&<p className="error" role="alert">The password could not be updated. Request a fresh recovery email.</p>}<form action={updatePassword}><label className="field">New password<input name="password" type="password" autoComplete="new-password" required/></label><button className="button" type="submit" style={{width:"100%"}}>Update password</button></form></section></main>;}

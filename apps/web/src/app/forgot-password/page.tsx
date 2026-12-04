@@ -1,0 +1,4 @@
+import Link from "next/link";
+import {requestPasswordReset} from "./actions";
+type Props={searchParams:Promise<{sent?:string}>};
+export default async function ForgotPasswordPage({searchParams}:Props){const{sent}=await searchParams;return <main className="auth-wrap"><section className="auth-card"><Link className="brand" href="/"><span className="brand-mark">P</span> publify</Link><h1>Reset your password</h1><p className="muted">Enter your account email. If it matches an account, recovery instructions will be sent.</p>{sent&&<p className="muted" role="status">If the account exists, a recovery email has been sent.</p>}<form action={requestPasswordReset}><label className="field">Email address<input name="email" type="email" autoComplete="email" required/></label><button className="button" type="submit" style={{width:"100%"}}>Send recovery email</button></form><p className="muted"><Link href="/login">Back to sign in</Link></p></section></main>;}
