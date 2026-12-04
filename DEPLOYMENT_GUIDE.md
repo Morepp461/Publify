@@ -1,17 +1,28 @@
-# Publify — Deployment Guide (Android & Firebase)
+# Publify Deployment Guide (PRD v1.0)
 
-## 1. Firebase Provisioning & Rules
-- **Firebase Project:** `vreeo-assistant`
-- **Cloud Firestore Database:** Named database `ai-studio-android-publify-a9553e46-2e90-4c4a-b486-dd702f8b7764`
-- **Google Sign-In:** Configured via `app/google-services.json` and `app/src/main/res/values/firebase_applet_config.xml`.
-- **Firestore Rules:** Deployed via `DeployRules` after passing `firestore.test.js` against the local emulator.
+## Current state
+The PRD-aligned monorepo is under development. The dedicated Publify Supabase project has not been created, and no production deployment is configured. The legacy Firebase project is not the target backend.
 
-## 2. Android Build & Release Steps
-1. **Debug / Preview Build:** Automatically built via Gradle (`compile_applet` / `gradle assembleDebug`) using the generated `debug.keystore`.
-2. **Play Store Release Signing:**
-   - Provide `KEYSTORE_PATH`, `STORE_PASSWORD`, and `KEY_PASSWORD` environment variables for your upload keystore.
-   - Register the release SHA-1 and SHA-256 certificate fingerprints in Firebase Console so Google Sign-In and Play Integrity App Check succeed on Play Store builds.
-3. **Firebase App Check (Production):**
-   - Link the Google Play Console integrity project in Firebase App Check for package `com.aistudio.publify.kxqmpz`.
-4. **External Web & Server Deployments (Separate Repositories):**
-   - Deploy Next.js + Cloudflare Workers + Supabase + Midtrans webhooks + Social OAuth callback handlers before enabling live cross-platform publishing and server-settled payments.
+## Local development
+1. Install Node.js 22.13+ and pnpm 10.25+.
+2. Run pnpm install from the repository root.
+3. Copy the environment examples for the web and mobile applications.
+4. Set only the dedicated Publify Supabase project URL and publishable key in client environments.
+5. Run pnpm typecheck and pnpm --filter @publify/web build.
+6. Run pnpm --filter @publify/mobile start for the Expo app.
+
+## Supabase provisioning (pending)
+1. Create a dedicated Supabase project named for Publify. Do not reuse Caleris or another unrelated project.
+2. Configure Auth providers, redirect URLs, email delivery, MFA policy, and project API settings.
+3. Initialize/link the repository with the current Supabase CLI after checking its version and help.
+4. Create schema changes through CLI-generated migrations. Review grants and RLS, then run local database tests and security advisors.
+5. Apply migrations to the Publify project only after review. Never use production customer data for destructive tests.
+
+## Cloudflare provisioning (pending)
+Create the required Workers, Queues, Cron Triggers, environment bindings, and encrypted secrets. Queue consumers must be idempotent and have bounded retry/dead-letter behavior. Do not enable publishing jobs before provider adapters and authorization checks are verified.
+
+## Third-party integrations (pending)
+Configure official OAuth applications, callback URLs, scopes, app reviews, Midtrans sandbox/production credentials, FCM, Sentry, and PostHog. Enable only capabilities confirmed by the provider's current official documentation and account eligibility.
+
+## Production release gate
+A release requires passing CI, type checks, unit/integration/E2E/security tests, migration validation, production build, deployment, health checks, and post-deployment smoke tests. Do not mark deployment successful until the host confirms it and the smoke tests pass.
