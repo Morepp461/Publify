@@ -2,12 +2,13 @@
 
 ## Current PRD-aligned branch
 
-| Check | Result | Notes |
+| Check | Result | Evidence |
 |---|---|---|
-| pnpm dependency installation | PASSED | GitHub Actions run 47276747074 |
-| Shared/web/mobile TypeScript checks | PASSED | GitHub Actions run 47276747074 |
-| Next.js production build | PASSED | GitHub Actions run 47276747074 |
-| Expo Android native build | NOT RUN | Requires Android build job/device validation |
+| pnpm version verification | PASSED | GitHub Actions run 47277128922 |
+| pnpm dependency installation | PASSED | GitHub Actions run 47277128922 |
+| Shared/web/mobile/worker TypeScript checks | PASSED | GitHub Actions run 47277128922 |
+| Next.js production build | PASSED | GitHub Actions run 47277128922 |
+| Expo Android native build/device tests | NOT RUN | Requires Android build/device validation |
 | Supabase migrations and pgTAP/RLS tests | BLOCKED | Dedicated Supabase project and schema are not yet provisioned |
 | Social provider integration tests | NOT RUN | No provider OAuth credentials or approved apps configured |
 | Midtrans webhook tests | NOT RUN | No server integration or sandbox credentials configured |

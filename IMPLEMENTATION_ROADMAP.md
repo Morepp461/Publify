@@ -6,7 +6,12 @@ The PRD is the scope authority. Work proceeds in dependency order; provider capa
 - [x] Record PRD v1.0 as baseline.
 - [x] Establish PRD-aligned monorepo branch.
 - [x] Add initial Next.js, Expo, and shared TypeScript foundations.
-- [ ] Validate dependency install, typecheck, and web build in CI.
+- [x] Add initial Cloudflare Worker health service.
+- [x] Add web email/password and Google OAuth initiation, registration, and password recovery flows.
+- [x] Add Android email/password sign-in/registration and SecureStore-backed session storage.
+- [x] Pass GitHub Actions package install, typecheck, and web production build on foundation commit.
+- [ ] Generate and commit pnpm lockfile from a reviewed dependency install.
+- [ ] Validate Expo Android native build and device behavior.
 - [ ] Remove/archive legacy Firebase/Kotlin runtime after replacement is stable.
 
 ## Phase 1 — Supabase foundation
@@ -14,7 +19,7 @@ The PRD is the scope authority. Work proceeds in dependency order; provider capa
 - [ ] Inspect current CLI and link only the dedicated project.
 - [ ] Create migrations for profiles, preferences, workspaces, memberships, invitations, roles, permissions, and settings.
 - [ ] Add RLS policies and pgTAP tests for cross-workspace isolation and privilege escalation.
-- [ ] Implement Auth flows, profile provisioning, MFA/session controls, export, and deletion.
+- [ ] Verify email/Google Auth, email verification, recovery, MFA/session controls, export, and deletion against the project.
 - [ ] Verify migrations and Supabase security advisors.
 
 ## Phase 2 — Core workspace and brand operations
