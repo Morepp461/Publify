@@ -1,1 +1,1 @@
-{"expo":{"name":"Publify","slug":"publify","version":"1.0.0","orientation":"portrait","userInterfaceStyle":"automatic","android":{"package":"com.vreeo.publify","adaptiveIcon":{"backgroundColor":"#07111D"}}}}
+{"expo":{"name":"Publify","slug":"publify","version":"1.0.0","orientation":"portrait","userInterfaceStyle":"automatic","plugins":["expo-secure-store"],"android":{"package":"com.vreeo.publify","adaptiveIcon":{"backgroundColor":"#07111D"}}}}
