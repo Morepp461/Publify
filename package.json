@@ -1,0 +1,1 @@
+{"name":"publify","private":true,"version":"1.0.0","packageManager":"pnpm@10.25.0","engines":{"node":">=22.13.0"},"scripts":{"typecheck":"pnpm --filter @publify/shared typecheck && pnpm --filter @publify/web typecheck && pnpm --filter @publify/mobile typecheck","build:web":"pnpm --filter @publify/web build"},"devDependencies":{"typescript":"5.9.3"}}
